@@ -1,0 +1,665 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+body{font-family:var(--font-sans);font-size:13px;}
+.wrap{padding:1.5rem 0;}
+.tab-bar{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+.tab{font-size:12px;font-weight:500;padding:5px 14px;border-radius:20px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer;transition:all .15s;}
+.tab.active{color:#fff;}
+.section-label{font-size:10px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;}
+.summary-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:16px;}
+.mcard{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;}
+.mcard .ml{font-size:11px;color:var(--color-text-secondary);margin-bottom:3px;}
+.mcard .mv{font-size:18px;font-weight:500;color:var(--color-text-primary);}
+.kpi-group{margin-bottom:16px;}
+.group-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.group-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.group-title{font-size:12px;font-weight:500;color:var(--color-text-primary);}
+.group-sub{font-size:11px;color:var(--color-text-secondary);margin-left:auto;}
+.kpi-row{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px;margin-bottom:6px;cursor:pointer;transition:border-color .15s;}
+.kpi-row:hover{border-color:var(--color-border-secondary);}
+.kpi-row.open{border-color:#AFA9EC;}
+.kpi-header{display:flex;align-items:flex-start;gap:8px;}
+.kpi-num{font-size:10px;font-weight:500;min-width:22px;padding-top:1px;}
+.kpi-name{font-size:12px;font-weight:500;color:var(--color-text-primary);flex:1;line-height:1.4;}
+.badges{display:flex;gap:4px;flex-wrap:wrap;flex-shrink:0;}
+.badge{font-size:10px;padding:2px 7px;border-radius:10px;white-space:nowrap;}
+.b-daily{background:#E1F5EE;color:#085041;}
+.b-weekly{background:#E6F1FB;color:#0C447C;}
+.b-monthly{background:#EEEDFE;color:#3C3489;}
+.b-realtime{background:#FAEEDA;color:#633806;}
+.b-finops{background:#FAECE7;color:#712B13;}
+.b-erp{background:#EAF3DE;color:#27500A;}
+.b-compliance{background:#FBEAF0;color:#72243E;}
+.b-process{background:#F1EFE8;color:#444441;}
+.kpi-detail{display:none;margin-top:8px;padding-top:8px;border-top:0.5px solid var(--color-border-tertiary);}
+.kpi-row.open .kpi-detail{display:block;}
+.formula{font-family:var(--font-mono);font-size:11px;background:var(--color-background-secondary);padding:6px 8px;border-radius:4px;color:var(--color-text-primary);line-height:1.5;margin-bottom:8px;}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.dl{font-size:10px;color:var(--color-text-secondary);margin-bottom:2px;}
+.dv{font-size:11px;color:var(--color-text-primary);line-height:1.4;}
+.alert-val{color:var(--color-text-danger);}
+.journey-box{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:8px 10px;margin-top:6px;}
+.journey-label{font-size:10px;color:var(--color-text-secondary);margin-bottom:4px;}
+.journey-steps{display:flex;align-items:center;gap:0;flex-wrap:wrap;gap:2px;}
+.jstep{font-size:10px;padding:3px 8px;border-radius:10px;background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);color:var(--color-text-secondary);}
+.jstep.ok{background:#E1F5EE;border-color:#5DCAA5;color:#085041;}
+.jstep.warn{background:#FAEEDA;border-color:#EF9F27;color:#633806;}
+.jstep.bad{background:#FCEBEB;border-color:#F09595;color:#791F1F;}
+.jarrow{font-size:10px;color:var(--color-text-tertiary);padding:0 2px;}
+.ask-btn{font-size:11px;margin-top:6px;padding:4px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer;}
+.ask-btn:hover{background:var(--color-background-secondary);}
+.sap-tag{font-size:10px;padding:1px 5px;border-radius:6px;background:#EAF3DE;color:#27500A;margin-left:4px;}
+.gap-tag{font-size:10px;padding:1px 5px;border-radius:6px;background:#FCEBEB;color:#791F1F;margin-left:4px;}
+</style>
+
+<div class="wrap">
+<h2 class="sr-only">Dashboard de KPIs operacionales en cascada para tesoreros y operadores de cobranzas — Treasury, CCR y FinOps</h2>
+
+<div class="tab-bar" id="tabs"></div>
+<div class="summary-bar" id="summary"></div>
+<div id="content"></div>
+</div>
+
+<script>
+const TABS = ["Treasury Ops","Collections Ops","FinOps / ERP Control"];
+
+const COLORS = {
+  "Treasury Ops":"#534AB7",
+  "Collections Ops":"#1D9E75",
+  "FinOps / ERP Control":"#D85A30"
+};
+
+const DATA = {
+"Treasury Ops": {
+  summary:[
+    {l:"KPIs operacionales",v:"22"},
+    {l:"Cobertura SAP/Kyriba",v:"100%"},
+    {l:"Real-time / diarios",v:"14"},
+    {l:"Structural gaps",v:"5"}
+  ],
+  groups:[
+    {
+      title:"A. Payment execution — volumen y calidad",
+      sub:"Owner: Treasurer / Treasury Analyst",
+      color:"#534AB7",
+      kpis:[
+        {
+          name:"# Payments processed on due date",
+          badges:["b-daily","b-erp"],
+          badgeLabels:["Diario","SAP F110"],
+          formula:"COUNT(pagos procesados en fecha value = due date) / COUNT(pagos instruccionados en el período) × 100",
+          benchmark:">98% on-time payment rate (AFP Operations Survey)",
+          alert:"<95% — impacta relaciones bancarias y reputación crediticia del holding",
+          sap:"SAP F110 (payment run) + FBL1N (vendor line items). Filtrar por clearing date = due date.",
+          gap:false,
+          journey:["Factura recibida SAP","PO match / 3-way","Payment proposal F110","Aprobación dual control","Bank file generado","Banco procesa","Clearing en SAP"],
+          journeyStatus:["ok","ok","ok","ok","ok","ok","ok"],
+          note:"El ideal: pago sale de SAP → banco el mismo día o T-1 antes del vencimiento. Cualquier paso roto después del 'bank file generado' indica un structural gap."
+        },
+        {
+          name:"# Bounced / returned payments",
+          badges:["b-daily","b-erp"],
+          badgeLabels:["Diario","SAP F110"],
+          formula:"COUNT(pagos devueltos por banco en el período) — clasificar por causa: wrong IBAN, insuf. fondos, AML hold, formato inválido",
+          benchmark:"<0.5% del total de pagos (Kyriba Operations benchmark)",
+          alert:">1% en cualquier semana; cualquier bounce por insuficiencia de fondos = alerta roja inmediata",
+          sap:"SAP FF_5 (bank statement import) + regla de excepción para retornos. Kyriba: rejected payments report.",
+          gap:false,
+          journey:["Banco devuelve","MT940 cargado en SAP","Excepción detectada","Root cause categorizado","Reprocesado o escalado"],
+          journeyStatus:["bad","ok","warn","ok","ok"],
+          note:"Categorizar la causa del bounce es crítico: IBAN incorrecto = problema de datos maestros; fondos insuficientes = falla de forecast; AML hold = problema de compliance."
+        },
+        {
+          name:"# Duplicate payments",
+          badges:["b-daily","b-erp","b-compliance"],
+          badgeLabels:["Diario","SAP","Control"],
+          formula:"COUNT(pagos procesados con mismo vendor + mismo importe + misma fecha +/- 3 días) — revisión manual de excepciones",
+          benchmark:"0 duplicados — cualquier duplicado es un control failure",
+          alert:"Cualquier duplicado detectado post-ejecución activa investigación inmediata",
+          sap:"SAP: duplicate invoice check activo en configuración FI. Control adicional: reporte Z comparando F110 runs consecutivos.",
+          gap:false,
+          journey:["Invoice ingresada","Duplicate check automático SAP","Bloqueo preventivo","Revisión manual","Liberación o rechazo"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"SAP tiene duplicate check nativo pero debe estar correctamente configurado (SPRO > FI > Accounts Payable). Kyriba tiene capa adicional de detección."
+        },
+        {
+          name:"# Payments executed before ERP registration",
+          badges:["b-daily","b-finops","b-compliance"],
+          badgeLabels:["Diario","FinOps gap","Control crítico"],
+          formula:"COUNT(débitos bancarios en MT940) sin clearing document en SAP a las 18:00 del mismo día",
+          benchmark:"0 — cualquier pago sin registro previo en ERP es una ineficiencia estructural grave",
+          alert:"Cualquier instancia = alerta roja. Indica pago fuera del proceso estándar (manual wire sin PO/invoice en SAP)",
+          sap:"Control: comparar MT940 importado (FF_5) vs. F110 clearing en el mismo día. Breaks = pagos fantasma.",
+          gap:true,
+          journey:["Wire manual bancario","MT940 importa débito","SAP no tiene documento","Break detectado en reconciliación","Reverse entry o postdatado"],
+          journeyStatus:["bad","ok","bad","warn","warn"],
+          note:"Este es el gap estructural más común y más peligroso. Un pago sale del banco antes de tener factura/PO en SAP: el ERP nunca fue el punto de control. Solución: bloquear acceso bancario directo a ejecutivos sin clearing document en SAP."
+        },
+        {
+          name:"# Payments processed outside F110 (manual wires)",
+          badges:["b-daily","b-finops","b-compliance"],
+          badgeLabels:["Diario","FinOps gap","Compliance"],
+          formula:"COUNT(pagos bancarios iniciados fuera del payment run F110) en el período",
+          benchmark:"<2% del total de pagos (excepción documentada requerida para cada instancia)",
+          alert:">5% manual wires sin excepción documentada = falla de control de proceso",
+          sap:"Kyriba: segregar pagos por canal (F110 batch vs. manual). SAP: analizar documentos tipo ZP vs. KZ sin referencia F110.",
+          gap:true,
+          journey:["Solicitud urgente","Aprobación SVP requerida","Registro en SAP previo","Wire manual ejecutado","Documentado en log de excepciones"],
+          journeyStatus:["warn","ok","ok","warn","ok"],
+          note:"Los wires manuales son necesarios en emergencias pero deben ser la excepción documentada, no la norma. Cada manual wire debe tener: aprobación dual, invoice pre-registrada en SAP y entrada en log de excepciones."
+        },
+        {
+          name:"# Payment proposals rejected in approval workflow",
+          badges:["b-daily","b-process"],
+          badgeLabels:["Diario","Proceso"],
+          formula:"COUNT(payment proposals rechazadas en workflow de doble aprobación) / COUNT(proposals totales) × 100",
+          benchmark:"<3% — alto ratio indica problemas de calidad en datos maestros o propuesta mal armada",
+          alert:">10% rejection rate en cualquier semana",
+          sap:"SAP: workflow de aprobación de F110 (BC-BMT-WFM). Log de aprobaciones en SAP Workflow Inbox.",
+          gap:false,
+          journey:["F110 proposal generada","Primer aprobador revisa","Rechaza con comentario","Corrección en datos maestros","Re-propuesta y aprobación"],
+          journeyStatus:["ok","ok","warn","ok","ok"],
+          note:"Rechazos frecuentes por el mismo motivo (ej: IBAN incorrecto de un vendor específico) indican problema sistémico en datos maestros de proveedores (SAP vendor master)."
+        }
+      ]
+    },
+    {
+      title:"B. Cash & liquidity daily operations",
+      sub:"Owner: Treasurer / Treasury Analyst",
+      color:"#7F77DD",
+      kpis:[
+        {
+          name:"# Bank accounts with zero-balance at EOD unexpectedly",
+          badges:["b-daily","b-erp"],
+          badgeLabels:["Diario","Kyriba"],
+          formula:"COUNT(cuentas bancarias con saldo <$1,000 USD a las EOD sin instrucción de cash pool o zero-balance sweep planificado)",
+          benchmark:"0 — saldo cero no planificado indica falla de cash positioning",
+          alert:"Cualquier cuenta operativa en cero no planificado = riesgo de bounce en pagos del día siguiente",
+          sap:"Kyriba: Cash Positioning dashboard con alertas de saldo mínimo configuradas por cuenta. Feed automático MT940.",
+          gap:false,
+          journey:["MT940 AM importado","Cash position actualizada Kyriba","Alerta saldo bajo","Acción correctiva (transfer/overdraft)","Confirmación saldo cubierto"],
+          journeyStatus:["ok","ok","warn","ok","ok"],
+          note:"El ideal es que el treasurer llegue al día con el cash positioning ya hecho antes de las 9AM. Zero-balance inesperado indica que el proceso de forecast intraday no funcionó."
+        },
+        {
+          name:"# Days with overdraft not pre-arranged",
+          badges:["b-daily","b-erp"],
+          badgeLabels:["Diario","Control"],
+          formula:"COUNT(días en el período con saldo negativo en cuenta operativa sin overdraft facility activa en ese banco)",
+          benchmark:"0 — cualquier overdraft no pre-arreglado genera fees punitivos y daño reputacional",
+          alert:"Cualquier instancia activa revisión de cash forecasting + escalación a SVP",
+          sap:"Kyriba: bank account monitor con threshold de saldo mínimo. SAP: FI12 para límites de crédito bancarios.",
+          gap:false,
+          journey:["Forecast insuficiente","Saldo negativo EOD","Banco aplica fee punitivo","MT940 importa cargo","Investigación + corrección de forecast"],
+          journeyStatus:["bad","bad","bad","ok","ok"],
+          note:"Un overdraft no pre-arreglado es el síntoma más visible de un cash forecast deficiente. Trazar siempre hacia el forecast del día anterior para identificar el error."
+        },
+        {
+          name:"# Intercompany positions not settled on value date",
+          badges:["b-weekly","b-erp"],
+          badgeLabels:["Semanal","SAP ICR"],
+          formula:"COUNT(intercompany invoices/loans con settlement pendiente más allá de la fecha value acordada en el ICA)",
+          benchmark:"<5% de posiciones IC abiertas más allá de value date (referencia interna best practice)",
+          alert:">10% posiciones IC vencidas — genera distorsión en posición neta de caja por entidad",
+          sap:"SAP: Intercompany Reconciliation (ICR) module. Transacción FBICR. Kyriba: IC netting module.",
+          gap:false,
+          journey:["IC invoice generada","Contrapartida confirma","Netting calculado","Settlement instruccionado","Clearing ambas entidades"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"En un holding multi-entidad como Aleph, las posiciones IC son una fuente crítica de liquidez atrapada. IC no netteado = cash inmovilizado innecesariamente."
+        },
+        {
+          name:"# FX deals executed outside TMS (telefónico / fuera de Kyriba)",
+          badges:["b-daily","b-compliance","b-finops"],
+          badgeLabels:["Diario","Compliance","FinOps gap"],
+          formula:"COUNT(operaciones FX ejecutadas con banco sin registro previo o simultáneo en Kyriba)",
+          benchmark:"0 — toda operación FX debe originarse y registrarse en Kyriba (audit trail completo)",
+          alert:"Cualquier FX deal fuera de Kyriba = gap de control + riesgo de posición FX no consolidada",
+          sap:"Kyriba: FX deal blotter. Comparar vs. confirmaciones bancarias (SWIFT MT300). Cualquier confirmación sin matching deal en Kyriba = excepción.",
+          gap:true,
+          journey:["Necesidad FX identificada","Deal en Kyriba pre-registrado","Ejecución con banco (teléfono/portal)","Confirmación MT300 en Kyriba","Mark-to-market diario"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"Gap frecuente: el treasurer ejecuta el FX por teléfono y registra en Kyriba después (o nunca). Esto rompe el audit trail y la posición FX consolidada. Solución: Kyriba debe ser el sistema de registro previo a la ejecución."
+        },
+        {
+          name:"# Cash pool sweeps executed on schedule",
+          badges:["b-daily","b-erp"],
+          badgeLabels:["Diario","Kyriba/SAP"],
+          formula:"Sweeps ejecutados según schedule configurado / Sweeps programados × 100",
+          benchmark:">99% — cualquier sweep perdido implica cash no concentrado en header account",
+          alert:"<95% en cualquier semana — revisar configuración de cash pool en banco y en Kyriba",
+          sap:"Kyriba: Cash Pool module. SAP: bank integration con MT940 + ZBA configuration.",
+          gap:false,
+          journey:["EOD trigger automático","Banco ejecuta sweep","MT940 importa movimiento","Kyriba actualiza pool position","Cash position consolidated"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"Los sweeps automáticos son la base de la gestión de liquidez centralizada. Un sweep no ejecutado por error técnico puede pasar desapercibido días si no hay alerta configurada."
+        }
+      ]
+    },
+    {
+      title:"C. Controls, compliance & best practices",
+      sub:"Owner: Treasurer + SVP Treasury",
+      color:"#993C1D",
+      kpis:[
+        {
+          name:"# Payments without dual authorization",
+          badges:["b-daily","b-compliance"],
+          badgeLabels:["Diario","Compliance crítico"],
+          formula:"COUNT(pagos ejecutados sin segunda firma/aprobación en el período) — por encima del threshold definido en la política",
+          benchmark:"0 — política de 4-eyes principle: cualquier pago >$X requiere dual authorization",
+          alert:"Cualquier pago sobre threshold sin dual auth = segregation of duties failure",
+          sap:"SAP: workflow de aprobación con log auditable. Kyriba: approval workflow con trazabilidad. Ambos deben estar configurados con threshold consistente con la política.",
+          gap:false,
+          journey:["Pago iniciado por Treasurer A","Sistema requiere Treasurer B / SVP","Notificación automática","Aprobación o rechazo con comentario","Log de auditoría inmutable"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"El threshold de dual auth debe estar documentado en la Treasury Policy y debe ser consistente entre SAP, Kyriba y los portales bancarios. Inconsistencias entre sistemas son el gap más común."
+        },
+        {
+          name:"# Bank signatories updated within SLA post-cambio de personal",
+          badges:["b-monthly","b-compliance"],
+          badgeLabels:["Mensual","Compliance"],
+          formula:"COUNT(cuentas bancarias con signatarios actualizados dentro de los 30 días post-cambio de personal) / COUNT(cambios de personal con impacto en signatarios) × 100",
+          benchmark:"100% — signatarios obsoletos generan riesgo operativo y potencial fraude",
+          alert:"Cualquier cuenta con ex-empleado como signatorio activo = alerta roja + acción inmediata",
+          sap:"Control manual: registro maestro de signatarios por cuenta. Kyriba: bank account management module. Integrar con RRHH para trigger automático al offboarding.",
+          gap:false,
+          journey:["Baja de empleado RRHH","Trigger a Treasury","Identificar cuentas impactadas","Instrucción al banco","Confirmación actualización bancaria"],
+          journeyStatus:["ok","warn","ok","ok","ok"],
+          note:"Este es uno de los controles de fraud prevention más básicos y más frecuentemente omitidos. Recomiendo un registro maestro en SharePoint/Kyriba con fecha de próxima revisión por cuenta."
+        },
+        {
+          name:"# Bank accounts without activity >90 días",
+          badges:["b-monthly","b-process"],
+          badgeLabels:["Mensual","Proceso"],
+          formula:"COUNT(cuentas bancarias activas en el master sin débito o crédito en los últimos 90 días)",
+          benchmark:"0 — toda cuenta sin actividad debe ser cerrada o justificada (dormant account policy)",
+          alert:">5 cuentas dormantes sin justificación activa revisión de racional de apertura",
+          sap:"Kyriba: bank account register con fecha de última transacción. SAP: FI12. Revisar mensualmente.",
+          gap:false,
+          journey:["Cuenta identificada como dormante","Revisar racional original","Decisión: cerrar o mantener con justificación","Instrucción al banco si cierre","Actualización en Kyriba BAM"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"Cuentas dormantes representan costo bancario innecesario, complejidad de signatarios y riesgo regulatorio en algunos mercados (LATAM: inactividad puede generar obligación de reporte a banco central)."
+        },
+        {
+          name:"# Treasury policies reviewed within annual cycle",
+          badges:["b-monthly","b-compliance"],
+          badgeLabels:["Anual","Compliance"],
+          formula:"COUNT(políticas de tesorería revisadas y aprobadas en los últimos 12 meses) / COUNT(políticas totales en vigor) × 100",
+          benchmark:"100% — toda política debe tener revisión anual formal con sign-off de CFO",
+          alert:"Cualquier política con antigüedad >18 meses sin revisión activa escalación",
+          sap:"Control documental: SharePoint/Confluence con fecha de próxima revisión y owner asignado.",
+          gap:false,
+          journey:["Calendario de revisiones anual","Owner convoca revisión","Cambios tracked en control de versiones","Aprobación CFO/SVP","Comunicación al equipo + entrenamiento"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"Políticas desactualizadas son el origen de muchos gaps operacionales. Política de pagos, FX, inversiones, intercompany y counterparty credit deben tener ciclo de revisión documentado."
+        }
+      ]
+    }
+  ]
+},
+
+"Collections Ops": {
+  summary:[
+    {l:"KPIs operacionales",v:"18"},
+    {l:"Cobertura SAP",v:"100%"},
+    {l:"Diarios / semanales",v:"12"},
+    {l:"Structural gaps",v:"3"}
+  ],
+  groups:[
+    {
+      title:"A. Cash application & posting",
+      sub:"Owner: Collections Analyst / AR Operator",
+      color:"#1D9E75",
+      kpis:[
+        {
+          name:"# Payments received and applied same day (STP rate)",
+          badges:["b-daily","b-erp"],
+          badgeLabels:["Diario","SAP AR"],
+          formula:"COUNT(pagos recibidos aplicados a invoice específica el mismo día) / COUNT(pagos recibidos totales) × 100",
+          benchmark:">95% Straight-Through Processing rate (Hackett Group; best-in-class usan lockbox + OCR)",
+          alert:"<90% — genera DSO inflado y posición AR distorsionada",
+          sap:"SAP: lockbox processing (FEBA) + automatic payment matching rules (F-28 / F-32). Medir via FBL5N comparando posting date vs. value date.",
+          gap:false,
+          journey:["Pago recibido en banco","MT940 importado SAP","Matching automático a invoice","Clearing documento generado","AR actualizada en tiempo real"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"El gap más común: el pago llega al banco pero el collections analyst lo aplica 2-3 días después porque revisa manualmente. Lockbox + reglas de matching automático en SAP resuelven esto."
+        },
+        {
+          name:"# Unallocated / unapplied cash items at EOD",
+          badges:["b-daily","b-finops"],
+          badgeLabels:["Diario","FinOps gap"],
+          formula:"COUNT(débitos bancarios en MT940 sin clearing document en SAP AR a EOD del mismo día)",
+          benchmark:"0 a EOD — toda recepción de fondos debe estar aplicada o en cuenta de tránsito documentada",
+          alert:">5 items o >$10,000 USD sin aplicar a EOD activa revisión",
+          sap:"SAP: cuenta de tránsito (clearing account) con revisión diaria. Transacción FBL3N para cuenta puente. Kyriba: reconciliación automática.",
+          gap:true,
+          journey:["Pago recibido","Contabilizado en cuenta tránsito SAP","Identificación del cliente","Matching con invoice abierta","Clearing y cierre"],
+          journeyStatus:["ok","warn","warn","ok","ok"],
+          note:"El cash no aplicado es el 'DSO oculto': técnicamente el dinero llegó pero el AR sigue mostrando la deuda. Esto infla el DSO real y puede generar doble cobro si no se detecta."
+        },
+        {
+          name:"# Cash receipts posted with wrong customer / invoice",
+          badges:["b-daily","b-compliance"],
+          badgeLabels:["Diario","Control"],
+          formula:"COUNT(documentos de clearing revertidos por error de aplicación) en el período",
+          benchmark:"<0.2% del total de aplicaciones — cualquier error requiere reversal + corrección documentada",
+          alert:">1% en cualquier semana indica problema de calidad en datos maestros o proceso",
+          sap:"SAP: FBL5N + análisis de reversals (FBRA). Errores frecuentes con mismo cliente/invoice indican problema de datos maestros.",
+          gap:false,
+          journey:["Aplicación incorrecta","Detección por cliente o revisor","Reversal FBL5N","Re-aplicación correcta","Log de error para análisis root cause"],
+          journeyStatus:["bad","ok","ok","ok","ok"],
+          note:"Errores de aplicación frecuentes con el mismo cliente suelen indicar: nombres similares en SAP, referencias de pago ambiguas del cliente, o falta de entrenamiento del operador."
+        }
+      ]
+    },
+    {
+      title:"B. Collections outreach & follow-up",
+      sub:"Owner: Collections Analyst / CCR Director",
+      color:"#0F6E56",
+      kpis:[
+        {
+          name:"# Collection calls / emails sent per analyst per day",
+          badges:["b-daily","b-process"],
+          badgeLabels:["Diario","Productividad"],
+          formula:"COUNT(contactos de cobranza documentados en SAP o CRM por analyst en el día)",
+          benchmark:"15-25 contactos/día en operaciones B2B de alto valor (benchmark interno; en adtech el foco es calidad sobre cantidad)",
+          alert:"<10 contactos/día por analyst en 3 días consecutivos sin justificación",
+          sap:"SAP: Collections Management module (FDM) — log de actividades de cobranza. Alternativamente: CRM integrado con SAP AR.",
+          gap:false,
+          journey:["Aging report generado","Priorización por importe + días vencidos","Contacto documentado en SAP FDM","Resultado registrado (promesa de pago / disputa / sin respuesta)","Follow-up programado"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"La calidad del contacto importa más que el volumen en cuentas de alta facturación (agencias holding en adtech). Documentar siempre el resultado y el compromiso del cliente."
+        },
+        {
+          name:"# Promise-to-pay (PTP) commitments tracked and followed up",
+          badges:["b-weekly","b-process"],
+          badgeLabels:["Semanal","Proceso"],
+          formula:"COUNT(PTPs cumplidos en fecha comprometida) / COUNT(PTPs totales registrados en el período) × 100",
+          benchmark:">75% PTP fulfillment rate (NACM benchmark for B2B)",
+          alert:"<60% PTP fulfillment activa revisión de estrategia de cobranza + escalación a CCR Director",
+          sap:"SAP FDM: Promise to Pay functionality. Cada PTP debe tener fecha, importe y responsable registrado.",
+          gap:false,
+          journey:["Cliente promete pago en fecha X","PTP registrado en SAP FDM","Alerta automática día anterior","Verificación de recepción en fecha","Escalación si no cumplido"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"PTP tracking es el core del proceso de cobranza activa. Sin registro formal en SAP FDM, las promesas verbales se pierden y el follow-up depende de la memoria del analyst."
+        },
+        {
+          name:"# Accounts escalated to legal / credit hold per month",
+          badges:["b-monthly","b-process"],
+          badgeLabels:["Mensual","Escalación"],
+          formula:"COUNT(cuentas escaladas a proceso legal o credit hold en el mes) — clasificar por motivo y importe",
+          benchmark:"<2% del total de clientes activos escalados en cualquier mes (referencia interna)",
+          alert:">5% en un mes o un cliente top-20 en escalación = revisión de política de crédito",
+          sap:"SAP: Customer Credit Management (FSCM). Credit hold activado via FD32. Escalación documentada en SAP FDM.",
+          gap:false,
+          journey:["PTP fallido × 2","Collections Director aprueba escalación","Credit hold activado en SAP FD32","Notificación a comercial","Derivación a legal si >90d"],
+          journeyStatus:["warn","ok","ok","ok","ok"],
+          note:"El credit hold debe activarse de forma coordinada con el equipo comercial — en adtech la relación con agencias de holding es estratégica. La política debe definir thresholds claros."
+        },
+        {
+          name:"# Disputes opened vs. resolved in the period",
+          badges:["b-weekly","b-process"],
+          badgeLabels:["Semanal","Proceso"],
+          formula:"Disputes resueltas en el período / Disputes abiertas al inicio del período × 100 — y COUNT(nuevas disputes abiertas) vs. período anterior",
+          benchmark:">80% resolution rate mensual; 0 disputes abiertas >90 días sin plan activo",
+          alert:"Resolution rate <60% o dispute >$500K sin movimiento en 30 días",
+          sap:"SAP FSCM: Dispute Management module. Cada disputa con tipo, importe, responsable, fecha target de resolución.",
+          gap:false,
+          journey:["Disputa recibida del cliente","Categorización en SAP FSCM","Asignación a owner (ops, billing, comercial)","Investigación y resolución","Cierre y nota de crédito si aplica"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"En adtech las disputas frecuentemente vienen de discrepancias de serving (impresiones facturadas vs. reportadas por el ad server). El owner suele ser Operations, no Collections — la coordinación entre áreas es el gap."
+        },
+        {
+          name:"# Accounts reviewed in credit limit annual cycle",
+          badges:["b-monthly","b-compliance"],
+          badgeLabels:["Anual/Mensual","Compliance"],
+          formula:"COUNT(clientes con límite de crédito revisado en los últimos 12 meses) / COUNT(clientes activos con límite asignado) × 100",
+          benchmark:"100% del top-50 revisados anualmente; top-10 semestralmente",
+          alert:"Cualquier cliente top-10 sin revisión en >12 meses activa escalación",
+          sap:"SAP FD32: credit limit con fecha de próxima revisión. SAP FSCM: credit management workflow.",
+          gap:false,
+          journey:["Calendário de revisiones por segmento","Extracción de aging + PD histórico","Propuesta de nuevo límite","Aprobación según matriz de poderes","Actualización en SAP FD32"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"Límites de crédito desactualizados son un riesgo silencioso. Un cliente que creció su billing en 3x con el mismo límite de hace 2 años tiene exposición sin respaldo."
+        }
+      ]
+    },
+    {
+      title:"C. Reporting & reconciliation AR",
+      sub:"Owner: Collections Analyst + Controller",
+      color:"#639922",
+      kpis:[
+        {
+          name:"# AR subledger vs. GL reconciliation breaks at month-end",
+          badges:["b-monthly","b-erp","b-compliance"],
+          badgeLabels:["Mensual","SAP","Control"],
+          formula:"COUNT(diferencias entre saldo AR subledger (FBL5N) y cuenta de mayor AR (FS10N) al cierre del mes)",
+          benchmark:"0 — cualquier diferencia entre subledger y GL es un control failure de contabilidad",
+          alert:"Cualquier diferencia >$0 bloquea cierre contable hasta resolución",
+          sap:"SAP: F.23 (AR reconciliation report). Diferencias entre subledger y GL típicamente causadas por postings directos en cuenta de mayor sin clearing de AR.",
+          gap:false,
+          journey:["Pre-close check día -3","Correr F.23 reconciliation","Identificar breaks y origen","Corrección vía journal entry documentado","Re-run F.23 confirmando $0 de diferencia"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"Este es el control de cierre más básico de AR y uno de los más ignorados. En SAP, postings directos en la cuenta de mayor de AR (sin pasar por el subledger) son la causa más común de breaks."
+        },
+        {
+          name:"# Customer statements sent on schedule",
+          badges:["b-monthly","b-process"],
+          badgeLabels:["Mensual","Proceso"],
+          formula:"COUNT(estados de cuenta enviados a clientes activos en los primeros 5 días hábiles del mes) / COUNT(clientes activos con balance abierto) × 100",
+          benchmark:">95% — estados de cuenta proactivos reducen disputes y aceleran pago",
+          alert:"<85% o retraso >5 días hábiles",
+          sap:"SAP: customer account statement (F.27). Automatizable con SAP output management.",
+          gap:false,
+          journey:["Cierre de mes","Correr F.27 en SAP","Output review (errores de email/dirección)","Envío masivo automatizado","Log de confirmaciones de entrega"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"Proactividad en el envío de estados de cuenta es una de las mejores prácticas de cobranza preventiva. Reduce el tiempo que el cliente tarda en identificar y pagar facturas vencidas."
+        },
+        {
+          name:"# Write-offs processed without proper approval",
+          badges:["b-monthly","b-compliance"],
+          badgeLabels:["Mensual","Compliance crítico"],
+          formula:"COUNT(write-offs procesados sin aprobación según matriz de poderes en el período)",
+          benchmark:"0 — cualquier write-off sin aprobación es una falla de control financiero",
+          alert:"Cualquier write-off sin aprobación = investigación inmediata",
+          sap:"SAP: posting de write-off (F-32 / F-28 con cuenta de bad debt). Workflow de aprobación previo obligatorio con monto threshold.",
+          gap:false,
+          journey:["Propuesta de write-off del analyst","Documentación soporte (esfuerzos de cobranza, insolvencia)","Aprobación según monto (CCR Dir / SVP / CFO)","Posting en SAP con referencia de aprobación","Reporte a Controller para provisión CECL"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"Los write-offs mal documentados son observaciones frecuentes de auditoría. Cada write-off debe tener: evidencia de esfuerzo de cobranza, causa documentada y aprobación según la matriz de poderes vigente."
+        }
+      ]
+    }
+  ]
+},
+
+"FinOps / ERP Control": {
+  summary:[
+    {l:"KPIs de control",v:"12"},
+    {l:"Gaps estructurales cubiertos",v:"7"},
+    {l:"Linkage Treasury↔CCR",v:"5"},
+    {l:"Frecuencia principal",v:"Diaria"}
+  ],
+  groups:[
+    {
+      title:"A. ERP vs. bank — structural integrity (gaps más críticos)",
+      sub:"Owner: FinOps Analyst / Daniel Herbozo",
+      color:"#D85A30",
+      kpis:[
+        {
+          name:"# Bank transactions without same-day ERP matching (AP + AR combinado)",
+          badges:["b-daily","b-finops","b-compliance"],
+          badgeLabels:["Diario","Gap crítico","Control"],
+          formula:"COUNT(líneas en MT940 del día sin clearing document en SAP a EOD) — separar AP (pagos) de AR (cobros)",
+          benchmark:"0 a EOD de cada día hábil — cualquier unmatched item es una potencial discrepancia financiera",
+          alert:">3 items o >$5,000 USD unmatched a EOD activa revisión del FinOps analyst",
+          sap:"Control diario: FF_5 (bank statement import) → F-03 / F-32 (clearing) → reporte de items abiertos en cuenta puente. Kyriba: bank reconciliation module.",
+          gap:true,
+          journey:["MT940 importado AM","Matching automático SAP (reglas configuradas)","Items sin match listados","FinOps analyst revisa y clasifica","Resolución: postdatado / error banco / pago fantasma"],
+          journeyStatus:["ok","ok","warn","ok","ok"],
+          note:"Este es el KPI madre de FinOps. Un item sin match puede ser: (1) pago manual que salió del banco sin PO en SAP, (2) cobro recibido no aplicado, (3) cargo bancario no contabilizado, (4) error del banco. Cada categoría tiene una acción diferente."
+        },
+        {
+          name:"# Days to close bank reconciliation (monthly)",
+          badges:["b-monthly","b-erp"],
+          badgeLabels:["Mensual","SAP/Kyriba"],
+          formula:"Fecha de reconciliación bancaria completada y aprobada − Fecha de cierre del mes (día hábil)",
+          benchmark:"≤3 días hábiles post-cierre (Kyriba Operations benchmark; best-in-class ≤1 día con automatización)",
+          alert:">5 días hábiles post-cierre activa escalación — retraso impacta el cierre contable",
+          sap:"SAP: FF67 (manual bank statement) + FF_5. Kyriba: bank reconciliation con aprobación de supervisor documentada.",
+          gap:false,
+          journey:["Cierre de mes (día 0)","Importar todos los MT940 del mes (FF_5)","Reconciliación automática SAP/Kyriba","Revisión manual de excepciones","Sign-off supervisor ≤ día 3"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"La reconciliación bancaria mensual es la piedra angular del control financiero. Más de 3 días post-cierre indica volumen de excepciones alto (mal proceso) o recursos insuficientes."
+        },
+        {
+          name:"# Journal entries posted directly to AP/AR accounts bypassing subledger",
+          badges:["b-monthly","b-compliance","b-finops"],
+          badgeLabels:["Mensual","Compliance","FinOps gap"],
+          formula:"COUNT(asientos contables manuales en cuentas 20xx (AP) o 12xx (AR) sin referencia a documento de subledger en el período)",
+          benchmark:"0 — toda transacción AP/AR debe pasar por el subledger; postings directos en GL son una excepción rarísima con justificación auditada",
+          alert:"Cualquier posting directo en GL de AP/AR sin justificación = falla de control interno SOX-relevante",
+          sap:"SAP: reporte de journal entries (FB03 / FAGLL03) filtrado por cuentas AP/AR con document type SA (manual). Cualquier SA en esas cuentas sin referencia a vendor/customer es una excepción.",
+          gap:true,
+          journey:["Necesidad de ajuste identificada","Revisión: ¿existe documento de subledger?","Si no existe: crear factura/credit note primero","Journal entry referenciado al documento","Sign-off Controller antes de posting"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"Este es uno de los gaps más peligrosos y difíciles de detectar sin SAP analytics. Un posting directo en la cuenta GL de AR puede 'limpiar' artificialmente el balance sin que el subledger lo refleje — generando diferencias de reconciliación y potencial manipulación."
+        },
+        {
+          name:"# Intercompany invoices with mismatched amounts between entities",
+          badges:["b-weekly","b-erp"],
+          badgeLabels:["Semanal","SAP ICR"],
+          formula:"COUNT(pares de intercompany invoices donde el importe en entidad A ≠ importe en entidad B, ajustado por tipo de cambio) en el período",
+          benchmark:"0 — toda discrepancia IC es un error de registro que complica la consolidación",
+          alert:">5 discrepancias IC abiertas o cualquier discrepancia >$50,000 activa revisión urgente",
+          sap:"SAP ICR (Intercompany Reconciliation). Transacción FBICR. Ejecutar semanalmente y pre-close. Diferencias causadas frecuentemente por timing de FX rate aplicado.",
+          gap:false,
+          journey:["Entidad A registra IC invoice","Entidad B recibe y registra","SAP ICR corre comparación automática","Discrepancia identificada y categorizada","Corrección coordinada entre Controllers"],
+          journeyStatus:["ok","ok","ok","warn","ok"],
+          note:"Las discrepancias IC son la pesadilla del cierre consolidado. El 80% se originan en: diferente FX rate aplicado, diferente período de registro, o accruals asimétricos. SAP ICR automatiza la detección."
+        }
+      ]
+    },
+    {
+      title:"B. Treasury ↔ CCR ↔ FinOps linkage KPIs",
+      sub:"Owner: SVP Treasury + Daniel Herbozo",
+      color:"#854F0B",
+      kpis:[
+        {
+          name:"# Days cash collected sits in transit account before AR clearing",
+          badges:["b-daily","b-finops"],
+          badgeLabels:["Diario","Linkage AR↔Treasury"],
+          formula:"Promedio de días entre: (1) crédito en cuenta bancaria (MT940) y (2) clearing del documento AR en SAP (FBL5N)",
+          benchmark:"≤1 día hábil (same-day idealmente) — cada día adicional infla DSO artificialmente",
+          alert:">2 días promedio en cualquier semana activa revisión de proceso de cash application",
+          sap:"SAP: comparar value date en extracto bancario vs. clearing date en FBL5N. Gap = días en cuenta puente (cuenta transitoria).",
+          gap:true,
+          journey:["Cobro recibido (bank value date)","Contabilizado en cuenta tránsito","Collections analyst identifica cliente","Match con invoice","Clearing y cierre AR"],
+          journeyStatus:["ok","warn","warn","ok","ok"],
+          note:"Este KPI es el linkage directo entre Treasury (cash recibido en banco) y CCR (AR cerrada). El gap en el medio infla el DSO del reporte pero el cash ya está en la cuenta. Un DSO real puede ser 3-5 días mejor que el reportado."
+        },
+        {
+          name:"# Payment runs (F110) where bank file fails to upload / bank rejects batch",
+          badges:["b-daily","b-finops"],
+          badgeLabels:["Diario","FinOps"],
+          formula:"COUNT(payment runs F110 donde el bank file generado fue rechazado por el banco o falló en upload) en el período",
+          benchmark:"0 — cualquier rejection de batch bancario es un incidente operacional",
+          alert:"Cualquier batch rejection activa RCA (root cause analysis) dentro de 24h",
+          sap:"SAP: payment medium workbench (PMW) log. Kyriba: bank connectivity status. Causas frecuentes: formato SEPA/SWIFT incorrecto, IBAN inválido en datos maestros, timeout de conexión.",
+          gap:false,
+          journey:["F110 payment run ejecutado","Bank file generado (PMW)","Upload a Kyriba / portal bancario","Banco confirma recepción","ACK / NAK del banco registrado en Kyriba"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"Un batch rejection silencioso (el file llegó al banco pero fue rechazado sin notificación automática) puede dejar todos los pagos del día sin ejecutar. El ACK/NAK tracking en Kyriba es el control clave."
+        },
+        {
+          name:"# Payroll payments processed outside standard treasury cycle",
+          badges:["b-monthly","b-compliance"],
+          badgeLabels:["Mensual","Compliance"],
+          formula:"COUNT(pagos de nómina procesados fuera del schedule acordado con RRHH o fuera del proceso F110 estándar)",
+          benchmark:"0 — toda nómina debe procesarse dentro del ciclo estándar con dual authorization",
+          alert:"Cualquier nómina fuera del ciclo estándar activa revisión de SVP Treasury + RRHH",
+          sap:"SAP HCM ↔ FI integration: payroll postings deben fluir desde HCM a FI automáticamente. Pagos manuales de nómina = excepción con doble aprobación.",
+          gap:false,
+          journey:["Cierre de nómina en SAP HCM","Posting automático a SAP FI","Payment proposal generada F110","Dual authorization SVP Treasury + RRHH","Bank file ejecutado en fecha acordada"],
+          journeyStatus:["ok","ok","ok","ok","ok"],
+          note:"Los pagos de nómina son de alto riesgo por su volumen y sensibilidad. Cualquier ajuste fuera del ciclo estándar (adelantos, correcciones) debe tener control equivalente al proceso principal."
+        }
+      ]
+    }
+  ]
+}
+};
+
+let active = "Treasury Ops";
+
+function freq(cls){
+  const map={"b-daily":"Diario","b-weekly":"Semanal","b-monthly":"Mensual","b-realtime":"Real-time"};
+  return map[cls]||cls;
+}
+
+function renderTabs(){
+  const bar=document.getElementById('tabs');
+  bar.innerHTML='';
+  TABS.forEach(t=>{
+    const el=document.createElement('div');
+    el.className='tab'+(t===active?' active':'');
+    if(t===active){el.style.background=COLORS[t];el.style.borderColor=COLORS[t];}
+    el.textContent=t;
+    el.onclick=()=>{active=t;render();};
+    bar.appendChild(el);
+  });
+}
+
+function renderSummary(){
+  const s=document.getElementById('summary');
+  s.innerHTML=DATA[active].summary.map(m=>`<div class="mcard"><div class="ml">${m.l}</div><div class="mv" style="color:${COLORS[active]}">${m.v}</div></div>`).join('');
+}
+
+function renderContent(){
+  const c=document.getElementById('content');
+  c.innerHTML='';
+  DATA[active].groups.forEach(g=>{
+    const gDiv=document.createElement('div');
+    gDiv.className='kpi-group';
+    gDiv.innerHTML=`<div class="group-header"><div class="group-dot" style="background:${g.color}"></div><span class="group-title">${g.title}</span><span class="group-sub">${g.sub}</span></div>`;
+    g.kpis.forEach((k,i)=>{
+      const row=document.createElement('div');
+      row.className='kpi-row';
+      const badgeHtml=k.badges.map((b,bi)=>`<span class="badge ${b}">${k.badgeLabels[bi]}</span>`).join('');
+      const gapHtml=k.gap?`<span class="gap-tag">structural gap</span>`:'';
+      const sapHtml=k.sap?`<span class="sap-tag">SAP/Kyriba</span>`:'';
+      const journeyHtml=k.journey?`
+        <div class="journey-box">
+          <div class="journey-label">Journey ideal del operador</div>
+          <div class="journey-steps">${k.journey.map((s,si)=>`<span class="jstep ${k.journeyStatus[si]}">${s}</span>${si<k.journey.length-1?'<span class="jarrow">›</span>':''}`).join('')}</div>
+        </div>`:''
+      ;
+      row.innerHTML=`
+        <div class="kpi-header">
+          <span class="kpi-num" style="color:${g.color}">${String(i+1).padStart(2,'0')}</span>
+          <span class="kpi-name">${k.name}${gapHtml}${sapHtml}</span>
+          <div class="badges">${badgeHtml}</div>
+        </div>
+        <div class="kpi-detail">
+          <div class="formula">${k.formula}</div>
+          <div class="detail-grid">
+            <div><div class="dl">Benchmark</div><div class="dv">${k.benchmark}</div></div>
+            <div><div class="dl">Alerta temprana</div><div class="dv alert-val">${k.alert}</div></div>
+            <div style="grid-column:1/-1"><div class="dl">Implementación SAP/Kyriba</div><div class="dv">${k.sap}</div></div>
+            <div style="grid-column:1/-1"><div class="dl">Notas operacionales</div><div class="dv">${k.note}</div></div>
+          </div>
+          ${journeyHtml}
+          <button class="ask-btn" onclick="event.stopPropagation();sendPrompt('Dame el proceso step-by-step y la configuración SAP exacta para implementar el KPI: ${k.name.replace(/'/g,"\\'")} en un holding global adtech con SAP S/4HANA y Kyriba')">Ver implementación detallada ↗</button>
+        </div>
+      `;
+      row.onclick=()=>row.classList.toggle('open');
+      gDiv.appendChild(row);
+    });
+    c.appendChild(gDiv);
+  });
+}
+
+function render(){renderTabs();renderSummary();renderContent();}
+render();
+</script>
